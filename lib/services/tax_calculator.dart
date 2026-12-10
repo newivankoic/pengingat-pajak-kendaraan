@@ -118,5 +118,14 @@ DueStatus dueStatus({required DateTime dueDate, required DateTime today}) {
 /// Tanggal pengingat dijadwalkan: 30 hari sebelum jatuh tempo.
 DateTime reminderDate(DateTime dueDate) => dateOnly(dueDate).subtract(const Duration(days: TaxRules.reminderDays));
 
-/// Jatuh tempo berikutnya setelah dibayar: maju 1 tahun (29 Feb -> 28 Feb).
-DateTime nextDueDate(DateTime dueDate) => addMonths(dateOnly(dueDate), 12);
+/// Jatuh tempo berikutnya setelah dibayar: maju 1 tahun di bulan yang sama.
+/// [anchorDay] = tanggal asli pilihan pengguna. Bila tanggal itu tidak ada di bulan
+/// tujuan, dijepit ke hari terakhir (29 Feb -> 28 Feb di tahun bukan kabisat),
+/// lalu kembali ke 29 Feb saat tahun kabisat.
+DateTime nextDueDate(DateTime dueDate, {int? anchorDay}) {
+  final d = dateOnly(dueDate);
+  final year = d.year + 1;
+  final lastDay = DateTime(year, d.month + 1, 0).day;
+  final want = anchorDay ?? d.day;
+  return DateTime(year, d.month, want > lastDay ? lastDay : want);
+}

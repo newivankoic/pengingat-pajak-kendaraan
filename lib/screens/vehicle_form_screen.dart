@@ -126,6 +126,8 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
       stnkPhotoRef: photo,
       notificationId: e?.notificationId ?? await s.vehicles.nextNotificationId(),
       createdAt: e?.createdAt ?? DateTime.now(),
+      // Tanggal tidak diubah: pertahankan tanggal asli; diubah: pakai tanggal pilihan baru.
+      dueDay: e != null && e.dueDate == _due ? e.dueDay : _due!.day,
     );
     await s.saveVehicle(v);
     if (!mounted) return;
@@ -190,11 +192,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, _ThousandsFormatter()],
               decoration: const InputDecoration(prefixText: 'Rp  ', hintText: '20.000.000'),
-              validator: (_) {
-                if (_njkbValue <= 0) return 'NJKB harus lebih dari Rp0';
-                if (_njkbValue > maxNjkb) return 'NJKB maksimal ${rupiah(maxNjkb)}';
-                return null;
-              },
+              validator: (_) => validateNjkb(_njkbValue),
               onChanged: (_) => setState(() {}),
             ),
             const _Hint('Lihat di lembar STNK atau notice pajak tahun lalu.'),
@@ -258,6 +256,13 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
       ),
     );
   }
+}
+
+/// Validasi NJKB di form kendaraan. Null berarti valid.
+String? validateNjkb(int njkb) {
+  if (njkb <= 0) return 'NJKB harus lebih dari Rp0';
+  if (njkb > _VehicleFormScreenState.maxNjkb) return 'NJKB maksimal ${rupiah(_VehicleFormScreenState.maxNjkb)}';
+  return null;
 }
 
 class _Preview extends StatelessWidget {

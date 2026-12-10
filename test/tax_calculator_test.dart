@@ -136,6 +136,18 @@ void main() {
       expect(nextDueDate(DateTime(2026, 3, 15)), DateTime(2027, 3, 15));
       expect(nextDueDate(DateTime(2028, 2, 29)), DateTime(2029, 2, 28));
     });
+    test('29 Feb dibayar 4 tahun berturut-turut kembali ke 29 Feb', () {
+      var due = DateTime(2028, 2, 29);
+      final seen = <DateTime>[];
+      for (var i = 0; i < 4; i++) {
+        due = nextDueDate(due, anchorDay: 29);
+        seen.add(due);
+      }
+      expect(seen, [DateTime(2029, 2, 28), DateTime(2030, 2, 28), DateTime(2031, 2, 28), DateTime(2032, 2, 29)]);
+    });
+    test('tanggal 31 tetap 31 setiap tahun', () {
+      expect(nextDueDate(DateTime(2026, 1, 31), anchorDay: 31), DateTime(2027, 1, 31));
+    });
     test('addMonths menjepit ke akhir bulan', () {
       expect(addMonths(DateTime(2028, 1, 31), 1), DateTime(2028, 2, 29));
       expect(addMonths(DateTime(2026, 11, 30), 3), DateTime(2027, 2, 28));

@@ -74,7 +74,7 @@ class AppServices {
       total: b.total,
     );
     await payments.save(p);
-    final updated = v.copyWith(dueDate: nextDueDate(v.dueDate));
+    final updated = v.copyWith(dueDate: nextDueDate(v.dueDate, anchorDay: v.dueDay));
     await vehicles.save(updated);
     await _reschedule(updated);
     _notify();
