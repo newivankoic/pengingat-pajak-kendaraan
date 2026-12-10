@@ -126,8 +126,6 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
       stnkPhotoRef: photo,
       notificationId: e?.notificationId ?? await s.vehicles.nextNotificationId(),
       createdAt: e?.createdAt ?? DateTime.now(),
-      // Tanggal tidak diubah: pertahankan tanggal asli; diubah: pakai tanggal pilihan baru.
-      dueDay: e != null && e.dueDate == _due ? e.dueDay : _due!.day,
     );
     await s.saveVehicle(v);
     if (!mounted) return;

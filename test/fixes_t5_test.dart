@@ -6,7 +6,6 @@ import 'package:hive_ce/hive.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pengingat_pajak_kendaraan/data/payment_repository.dart';
 import 'package:pengingat_pajak_kendaraan/models/payment.dart';
-import 'package:pengingat_pajak_kendaraan/models/vehicle.dart';
 import 'package:pengingat_pajak_kendaraan/screens/vehicle_form_screen.dart';
 import 'package:pengingat_pajak_kendaraan/services/tax_calculator.dart';
 import 'package:pengingat_pajak_kendaraan/widgets/photo_picker_row.dart';
@@ -64,24 +63,5 @@ void main() {
     test('PKB di batas maksimal tetap positif', () {
       expect(calculatePkb(njkb: 100000000000, ownershipOrder: 3), greaterThan(0));
     });
-  });
-
-  test('Vehicle menyimpan dueDay; data lama tanpa dueDay memakai hari dari dueDate', () {
-    final v = Vehicle(
-      id: 'x',
-      plateNumber: 'B 1 A',
-      type: VehicleType.motor,
-      njkb: 1,
-      ownershipOrder: 1,
-      dueDate: DateTime(2029, 2, 28),
-      notificationId: 1,
-      createdAt: DateTime(2026),
-      dueDay: 29,
-    );
-    final back = Vehicle.fromMap(v.toMap());
-    expect(back.dueDay, 29);
-    expect(back.copyWith(dueDate: DateTime(2030, 2, 28)).dueDay, 29);
-    final old = v.toMap()..remove('dueDay');
-    expect(Vehicle.fromMap(old).dueDay, 28);
   });
 }

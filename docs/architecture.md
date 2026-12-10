@@ -155,3 +155,11 @@ class ReminderService {
 - Ukuran file sekitar 200 baris paling banyak, dan widget yang berulang dipindah ke `widgets/`.
 - `flutter analyze` harus bersih. Sebelum commit wajib `flutter test`.
 - Git: `main` + `feat/<nama>`, Conventional Commits. `.gitignore` standar Flutter ditambah `*.jks`, `key.properties`, `.env*`.
+
+## Batasan yang sudah diketahui
+
+- **Jatuh tempo 29 Februari (tingkat Rendah, sengaja tidak diubah).** Setelah dibayar, jatuh tempo maju 1 tahun
+  dengan `addMonths(..., 12)`, jadi 29 Feb 2028 menjadi 28 Feb 2029. Karena tanggal asli tidak disimpan, tahun
+  berikutnya tetap 28 Feb dan tidak kembali ke 29 Feb di tahun kabisat (2032). Memperbaikinya butuh field baru di
+  model (mis. `originalDueDay`). Diputuskan tim 11 Des 2026: dicatat saja karena kasusnya sangat jarang dan
+  menambah field menjelang UAS lebih berisiko daripada manfaatnya. Pengguna bisa mengoreksi tanggal lewat Ubah kendaraan.

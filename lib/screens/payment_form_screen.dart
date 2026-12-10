@@ -70,7 +70,7 @@ class _PaymentSheetState extends State<PaymentSheet> {
   Widget build(BuildContext context) {
     final v = widget.vehicle;
     final b = breakdownFor(v, _paidAt);
-    final next = nextDueDate(v.dueDate, anchorDay: v.dueDay);
+    final next = nextDueDate(v.dueDate);
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
