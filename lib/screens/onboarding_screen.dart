@@ -7,10 +7,19 @@ import '../theme.dart';
 import '../widgets/plate.dart';
 
 /// Layar 08: buka pertama, menjelaskan jadwal pengingat. Hanya tampil sekali.
-class OnboardingScreen extends StatelessWidget {
+class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
+  @override
+  State<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  bool _busy = false; // cegah dobel tap selama dialog izin terbuka
+
   Future<void> _finish(BuildContext context, {required bool askPermission}) async {
+    if (_busy) return;
+    setState(() => _busy = true);
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     var denied = !askPermission;
@@ -62,7 +71,7 @@ class OnboardingScreen extends StatelessWidget {
             const Spacer(),
             FilledButton(
               key: const Key('btnIzinkan'),
-              onPressed: () => _finish(context, askPermission: true),
+              onPressed: _busy ? null : () => _finish(context, askPermission: true),
               child: const Text('Lanjut dan izinkan notifikasi'),
             ),
             const SizedBox(height: 8),
@@ -70,7 +79,7 @@ class OnboardingScreen extends StatelessWidget {
               width: double.infinity,
               child: TextButton(
                 key: const Key('btnNanti'),
-                onPressed: () => _finish(context, askPermission: false),
+                onPressed: _busy ? null : () => _finish(context, askPermission: false),
                 style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: AppColors.ink),
                 child: const Text('Nanti saja'),
               ),

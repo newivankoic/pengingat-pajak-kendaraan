@@ -40,6 +40,9 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
     _type = e?.type ?? VehicleType.motor;
     _ownership = e?.ownershipOrder ?? 1;
     _due = e?.dueDate;
+    PhotoPickerRow.recoverLost().then((f) {
+      if (f != null && mounted) setState(() => _newPhoto = f);
+    });
   }
 
   @override
@@ -48,6 +51,9 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
     _njkb.dispose();
     super.dispose();
   }
+
+  /// Batas atas NJKB supaya hitungan tidak meluap (overflow) dan input masuk akal.
+  static const int maxNjkb = 100000000000; // Rp100 miliar
 
   int get _njkbValue => int.tryParse(_njkb.text.replaceAll('.', '')) ?? 0;
 
@@ -61,11 +67,16 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
+    var first = DateTime(now.year - 5);
+    var last = DateTime(now.year + 6);
+    // Jatuh tempo lama (mis. data lama) tetap bisa dibuka tanpa assert.
+    if (_due != null && _due!.isBefore(first)) first = _due!;
+    if (_due != null && _due!.isAfter(last)) last = _due!;
     final d = await showDatePicker(
       context: context,
       initialDate: _due ?? now,
-      firstDate: DateTime(now.year - 5),
-      lastDate: DateTime(now.year + 6),
+      firstDate: first,
+      lastDate: last,
       helpText: 'Tanggal jatuh tempo',
     );
     if (d != null) {
@@ -83,8 +94,21 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
     }
     if (!okForm || _due == null) return;
     setState(() => _saving = true);
-    final s = AppServices.instance;
     final e = widget.edit;
+    try {
+      await _persist(e);
+    } catch (err) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Gagal menyimpan kendaraan. Coba lagi.')));
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _persist(Vehicle? e) async {
+    final s = AppServices.instance;
     final id = e?.id ?? DateTime.now().microsecondsSinceEpoch.toString();
     var photo = e?.stnkPhotoRef;
     if (_removePhoto || _newPhoto != null) {
@@ -166,7 +190,11 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, _ThousandsFormatter()],
               decoration: const InputDecoration(prefixText: 'Rp  ', hintText: '20.000.000'),
-              validator: (_) => _njkbValue <= 0 ? 'NJKB harus lebih dari Rp0' : null,
+              validator: (_) {
+                if (_njkbValue <= 0) return 'NJKB harus lebih dari Rp0';
+                if (_njkbValue > maxNjkb) return 'NJKB maksimal ${rupiah(maxNjkb)}';
+                return null;
+              },
               onChanged: (_) => setState(() {}),
             ),
             const _Hint('Lihat di lembar STNK atau notice pajak tahun lalu.'),
@@ -296,6 +324,7 @@ class _ThousandsFormatter extends TextInputFormatter {
   TextEditingValue formatEditUpdate(TextEditingValue o, TextEditingValue n) {
     final digits = n.text.replaceAll('.', '');
     if (digits.isEmpty) return n.copyWith(text: '');
+    if (digits.length > 12) return o; // cegah angka raksasa
     final v = int.tryParse(digits);
     if (v == null) return o;
     final t = thousands(v);

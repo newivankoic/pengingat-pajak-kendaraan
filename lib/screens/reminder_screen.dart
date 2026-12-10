@@ -139,6 +139,7 @@ class _NotificationCardState extends State<_NotificationCard> {
     setState(() => _busy = true);
     final r = await setNotifications(on);
     if (!mounted) return;
+    if (r == ToggleResult.on) permissionRevoked = false;
     setState(() {
       _busy = false;
       _denied = r == ToggleResult.denied;
@@ -175,11 +176,12 @@ class _NotificationCardState extends State<_NotificationCard> {
                 Switch(key: const Key('toggleNotif'), value: on, onChanged: _busy ? null : _toggle),
               ],
             ),
-            if (_denied && !on) ...[
+            if ((_denied || permissionRevoked) && !on) ...[
               const SizedBox(height: 8),
-              const Text(
-                'Izin notifikasi ditolak. Pengingat tetap muncul sebagai banner; '
-                'nyalakan di Setelan > Aplikasi untuk notifikasi.',
+              Text(
+                '${permissionRevoked && !_denied ? 'Izin notifikasi dicabut di Setelan, jadi toggle dimatikan.' : 'Izin notifikasi ditolak.'} '
+                'Pengingat tetap muncul sebagai banner. Untuk notifikasi, buka Setelan HP, '
+                'pilih Aplikasi, lalu Pengingat Pajak, lalu Notifikasi, nyalakan, lalu nyalakan toggle ini lagi.',
                 style: TextStyle(fontSize: 12, color: AppColors.late),
               ),
             ],

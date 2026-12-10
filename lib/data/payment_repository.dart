@@ -17,8 +17,13 @@ class HivePaymentRepository implements PaymentRepository {
 
   @override
   List<Payment> getAll() =>
-      _box.values.map((e) => Payment.fromMap(Map<String, dynamic>.from(e as Map))).toList()
-        ..sort((a, b) => b.paidAt.compareTo(a.paidAt));
+      _box.values.map((e) => Payment.fromMap(Map<String, dynamic>.from(e as Map))).toList()..sort((a, b) {
+        final byDate = b.paidAt.compareTo(a.paidAt);
+        return byDate != 0 ? byDate : _seq(b.id).compareTo(_seq(a.id));
+      });
+
+  /// Urutan pencatatan dari id `<vehicleId>_<mikrodetik>`: pembeda bila tanggal bayar sama.
+  static int _seq(String id) => int.tryParse(id.substring(id.lastIndexOf('_') + 1)) ?? 0;
 
   @override
   List<Payment> paymentsFor(String vehicleId) => getAll().where((p) => p.vehicleId == vehicleId).toList();

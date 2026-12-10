@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'data/app_services.dart';
+import 'data/notification_toggle.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/payment_history_screen.dart';
 import 'screens/reminder_screen.dart';
@@ -32,6 +35,7 @@ class HomeShell extends StatefulWidget {
 
 class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _tab = 0;
+  Timer? _midnight;
 
   void goTo(int tab) => setState(() => _tab = tab);
 
@@ -39,10 +43,24 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _scheduleMidnight();
+    syncNotificationPermission();
+  }
+
+  /// Hitung ulang banner/status tepat setelah tengah malam bila app tetap terbuka.
+  void _scheduleMidnight() {
+    _midnight?.cancel();
+    final now = DateTime.now();
+    final next = DateTime(now.year, now.month, now.day + 1, 0, 0, 5);
+    _midnight = Timer(next.difference(now), () {
+      AppServices.instance.changes.value++;
+      _scheduleMidnight();
+    });
   }
 
   @override
   void dispose() {
+    _midnight?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -50,7 +68,11 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// Banner dan status dihitung ulang saat aplikasi kembali ke depan.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) AppServices.instance.changes.value++;
+    if (state == AppLifecycleState.resumed) {
+      _scheduleMidnight();
+      AppServices.instance.changes.value++;
+      syncNotificationPermission();
+    }
   }
 
   @override

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,11 +24,30 @@ class PhotoPickerRow extends StatelessWidget {
   static Future<XFile?> pick(BuildContext context, ImageSource source) async {
     try {
       return await ImagePicker().pickImage(source: source, maxWidth: 1280, imageQuality: 70);
-    } catch (_) {
+    } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Izin kamera ditolak. Pakai galeri atau nyalakan di Setelan.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pickErrorMessage(e, source))));
       }
+      return null;
+    }
+  }
+
+  /// Pesan error yang sesuai penyebabnya, bukan selalu "izin ditolak".
+  static String pickErrorMessage(Object e, ImageSource source) {
+    final code = e is PlatformException ? e.code : '';
+    if (code == 'camera_access_denied') return 'Izin kamera ditolak. Pakai galeri atau nyalakan di Setelan.';
+    if (code == 'photo_access_denied') return 'Izin galeri ditolak. Nyalakan di Setelan HP.';
+    if (code == 'no_available_camera') return 'Kamera tidak tersedia. Pakai galeri.';
+    return source == ImageSource.camera ? 'Gagal mengambil foto. Coba lagi.' : 'Gagal memilih foto. Coba lagi.';
+  }
+
+  /// Android bisa menutup app saat kamera terbuka; ambil foto yang tertinggal.
+  static Future<XFile?> recoverLost() async {
+    try {
+      final r = await ImagePicker().retrieveLostData();
+      if (r.isEmpty) return null;
+      return r.file ?? (r.files?.isNotEmpty == true ? r.files!.first : null);
+    } catch (_) {
       return null;
     }
   }

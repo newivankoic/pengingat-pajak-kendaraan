@@ -1,0 +1,50 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:pengingat_pajak_kendaraan/data/payment_repository.dart';
+import 'package:pengingat_pajak_kendaraan/models/payment.dart';
+import 'package:pengingat_pajak_kendaraan/widgets/photo_picker_row.dart';
+
+Payment _p(String id, DateTime paidAt) => Payment(
+  id: id,
+  vehicleId: id.split('_').first,
+  paidAt: paidAt,
+  dueDateCovered: paidAt,
+  pkb: 1,
+  swdkllj: 1,
+  lateMonths: 0,
+  fine: 0,
+  total: 2,
+);
+
+void main() {
+  test('dua pembayaran di hari sama: yang dicatat terakhir tampil paling atas', () async {
+    final dir = await Directory.systemTemp.createTemp('hive_t5');
+    Hive.init(dir.path);
+    final box = await Hive.openBox<dynamic>('payments_t5');
+    final repo = HivePaymentRepository(box);
+    final day = DateTime(2026, 12, 10);
+    await repo.save(_p('b_200', day));
+    await repo.save(_p('a_100', day));
+    await repo.save(_p('a_300', day));
+    await repo.save(_p('a_50', DateTime(2026, 12, 9)));
+    expect(repo.getAll().map((p) => p.id).toList(), ['a_300', 'b_200', 'a_100', 'a_50']);
+    await box.close();
+    await dir.delete(recursive: true);
+  });
+
+  test('pesan error foto sesuai penyebab', () {
+    expect(
+      PhotoPickerRow.pickErrorMessage(PlatformException(code: 'camera_access_denied'), ImageSource.camera),
+      contains('Izin kamera'),
+    );
+    expect(
+      PhotoPickerRow.pickErrorMessage(PlatformException(code: 'photo_access_denied'), ImageSource.gallery),
+      contains('Izin galeri'),
+    );
+    expect(PhotoPickerRow.pickErrorMessage(Exception('x'), ImageSource.camera), 'Gagal mengambil foto. Coba lagi.');
+  });
+}

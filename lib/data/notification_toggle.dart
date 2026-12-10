@@ -25,4 +25,18 @@ Future<ToggleResult> setNotifications(bool on) async {
   return ToggleResult.on;
 }
 
+/// True bila izin notifikasi dicabut lewat Setelan saat toggle masih ON.
+bool permissionRevoked = false;
+
+/// Samakan toggle dengan izin sistem. Dipanggil saat app dibuka/kembali ke depan.
+Future<void> syncNotificationPermission() async {
+  final s = AppServices.instance;
+  if (!s.settings.notificationsOn) return;
+  if (await s.reminders.isEnabled()) return;
+  permissionRevoked = true;
+  await s.settings.setNotificationsOn(false);
+  await s.cancelAll();
+  s.changes.value++;
+}
+
 const deniedMessage = 'Pengingat tetap muncul sebagai banner saat aplikasi dibuka.';

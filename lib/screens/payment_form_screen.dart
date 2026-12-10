@@ -47,7 +47,14 @@ class _PaymentSheetState extends State<PaymentSheet> {
     setState(() => _saving = true);
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
-    final (_, updated) = await AppServices.instance.recordPayment(widget.vehicle, _paidAt);
+    final Vehicle updated;
+    try {
+      (_, updated) = await AppServices.instance.recordPayment(widget.vehicle, _paidAt);
+    } catch (_) {
+      if (mounted) setState(() => _saving = false);
+      messenger.showSnackBar(const SnackBar(content: Text('Gagal menyimpan pembayaran. Coba lagi.')));
+      return;
+    }
     nav.pop();
     messenger.showSnackBar(
       SnackBar(
